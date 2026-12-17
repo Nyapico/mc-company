@@ -1,0 +1,34 @@
+name: DomCompany
+version: 0.9.0
+main: net.domcraft.domcompany.DomCompanyPlugin
+api-version: '1.21'
+description: 国籍を問わない会社システム（会社口座・階級・失踪対策・維持費・会社レベル）
+depend: [Vault]
+softdepend: [PlaceholderAPI, Towny, mailbox]
+
+commands:
+  company:
+    description: 会社の操作
+    aliases: [kaisha]
+    usage: /company help
+    permission: domcompany.use
+  cc:
+    description: 会社チャット
+    usage: /cc <発言>
+    permission: domcompany.use
+  shop:
+    description: 会社ショップを開く
+    usage: /shop <会社のタグ>
+    permission: domcompany.use
+  companyadmin:
+    description: 会社の管理（運営用）
+    usage: /companyadmin help
+    permission: domcompany.admin
+
+permissions:
+  domcompany.use:
+    description: 会社を作る・入る・操作する
+    default: true
+  domcompany.admin:
+    description: 会社の管理・処分
+    default: op

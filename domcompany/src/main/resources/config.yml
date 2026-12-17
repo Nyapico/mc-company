@@ -1,0 +1,219 @@
+# DomCompany 設定
+# 3台（hub / Main / Sigen）で同じ DB を指すこと。正本は DB で、各台はキャッシュを持たない。
+
+database:
+  host: "127.0.0.1"
+  port: 3306
+  database: "minecraft"
+  table-prefix: "domcompany_"
+  username: "root"
+  password: ""
+  useSSL: false
+  allowPublicKeyRetrieval: true
+  # utf8mb4 と書くと接続できない。UTF-8 のままにする
+  characterEncoding: "UTF-8"
+  serverTimezone: "Asia/Tokyo"
+
+# ログに出す台の名前
+server-name: "main"
+
+# 定期処理（猶予の実行・失踪判定・維持費）の間隔。3台とも走るが、同じ処理は1回しか実行されない
+sweep-interval-minutes: 10
+
+# 1人が所属できる会社の数
+max-companies-per-player: 3
+# 副社長の上限
+vice-max: 2
+# 招待を受けた人が入るときの階級（EXECUTIVE / EMPLOYEE / TRAINEE）
+join-rank: EMPLOYEE
+
+# 預金残高のうち会社が引き出せない割合（預金は第3段。いまは預金残高が常に0なので効かない）
+reserve-ratio: 0.5
+# 1回の出金が残高のこの割合を超えると、24時間の猶予つきの重大操作になる
+large-withdraw-ratio: 0.3
+# 重大操作（解散・社長交代・副社長の任免・大口出金）の猶予
+pending-hours: 24
+# 招待の有効期限
+invite-expire-hours: 48
+
+# 設立費（cost を本人から引き、そのうち capital を資本金として会社口座へ。残りは消滅）
+found:
+  sole:
+    cost: 100000
+    capital: 50000
+  corp:
+    cost: 500000
+    capital: 300000
+
+# 個人事業 → 法人。cost を会社口座から払い、資本金を capital-add 増やす
+type-change-to-corp:
+  cost: 400000
+  capital-add: 250000
+
+# 業種（0.8.0〜）。名前は会社が自由に付け、できることは項目ごとの「段」で決まる。
+# 段 k の費用は cost × 2^(k-1)（段を上げるたびに倍）。週の維持費（weekly）も同じく倍々で、会社レベルの維持費に上乗せする。
+# 2種類以上の項目を上げると、合計に ×(1 + combo-surcharge × (種類数 − 1)) を掛ける。
+# 段を上げるときは差額だけを会社口座から払う（消滅）。下げても返金しない。変えられるのは cooldown-days に1回。
+industry:
+  cooldown-days: 30
+  combo-surcharge: 0.2
+  options:
+    shop:    { max: 8, cost: 30000,  weekly: 500 }     # ショップ +1 チェスト（27 枠）
+    vault:   { max: 5, cost: 30000,  weekly: 500 }     # 倉庫 +1 ページ
+    buyback: { max: 5, cost: 50000,  weekly: 1000, rows-per-step: 3 }   # 買取表 +3 行
+    lease:   { max: 4, cost: 30000,  weekly: 500 }     # 借りられる区画 +1
+    bank:    { max: 1, cost: 200000, weekly: 3000 }    # 銀行（預金と貸付）。法人だけ
+  # ひな形。設立と業種の変更で名前を指定すると、この構成になる（費用は同じ計算）
+  presets:
+    小売業: { shop: 2 }
+    製造業: { vault: 1, buyback: 1 }
+    金融業: { bank: 1 }
+
+# 社長がこの日数ログインしないと社長代行が立ち、さらにこの日数で社長が交代する
+absent-acting-days: 14
+absent-transfer-days: 30
+
+# 維持費（会社口座から。消滅）
+fee-interval-days: 7
+# 維持費を払えなかった回数がここに達すると休眠、さらにここに達すると清算
+dormant-after: 3
+liquidate-after: 6
+
+# 会社レベル
+#   cost         このレベルに上げる昇格費（会社口座から。消滅）
+#   min-members  上げるのに必要な社員数
+#   min-days     上げるのに必要な設立からの日数
+#   member-cap   このレベルの人数上限
+#   weekly-fee   このレベルの維持費
+#   vault-pages  会社倉庫のページ数（1ページ54枠）
+#   buyback-rows 買取表の行数
+#   shop-rows    会社ショップの商品数（全業種。業種の shop の段で 27 ずつ増える）
+#   subsidiaries 持てる子会社の数（株が無効のあいだは使わない）
+#   leases       借りられる区画の数（業種の lease の段で増える）
+levels:
+  - { level: 1, cost: 0,       min-members: 1,  min-days: 0,  member-cap: 5,  weekly-fee: 2000,  vault-pages: 1, buyback-rows: 3,  shop-rows: 27, subsidiaries: 0, leases: 1 }
+  - { level: 2, cost: 100000,  min-members: 3,  min-days: 7,  member-cap: 10, weekly-fee: 4000,  vault-pages: 2, buyback-rows: 5,  shop-rows: 36, subsidiaries: 1, leases: 2 }
+  - { level: 3, cost: 300000,  min-members: 5,  min-days: 14, member-cap: 20, weekly-fee: 8000,  vault-pages: 3, buyback-rows: 8,  shop-rows: 45, subsidiaries: 2, leases: 3 }
+  - { level: 4, cost: 1000000, min-members: 10, min-days: 30, member-cap: 35, weekly-fee: 15000, vault-pages: 4, buyback-rows: 12, shop-rows: 54, subsidiaries: 3, leases: 5 }
+  - { level: 5, cost: 3000000, min-members: 15, min-days: 60, member-cap: 50, weekly-fee: 30000, vault-pages: 6, buyback-rows: 16, shop-rows: 63, subsidiaries: 5, leases: 8 }
+
+# 会社の土地（0.8.0〜）。Main の Towny の町が、町の持っている区画を会社に週の地代で貸す。
+# 借りている間は、建てる・壊す・開ける・使うのは借りた会社の社員だけ（町長・補佐も触れない）。
+# 借りられる数は会社レベルの leases と業種の lease の段で決まる。
+land:
+  # 地代のうち消える割合（残りが町の口座へ）
+  fee-rate: 0.1
+  # 町から解約するときの予告（この日数のあとに終わる。最後の週は日割りで請求）
+  town-notice-days: 14
+  # 契約が終わったあと（滞納・町の消滅）、会社が荷物を引き上げられる期間
+  grace-days: 7
+  # 地代を続けてこの回数払えないと契約が終わる。払えなかったら retry-hours 後にもう一度引く
+  unpaid-limit: 2
+  retry-hours: 24
+  # 週の地代の下限
+  min-rent: 100
+
+vault:
+  # 倉庫のページを開いている人のロック。開いている間は 20 秒ごとに延長する。台が落ちてもこの時間で外れる
+  # （同じ人が同じページを2枚開けないので、台が落ちた直後はこの時間だけ開き直せない）
+  lock-seconds: 60
+
+chat:
+  # 会社チャットを DB に残す時間（3台へ配るための置き場。古いものは消す）
+  retention-hours: 24
+
+payroll:
+  # 給与の支給条件（その期間のプレイ時間の下限・分）。全社共通
+  default-min-play-minutes: 60
+  # 給与の未払いがこの回数続くと新規採用が止まる
+  hiring-block-after-unpaid: 3
+  # この分数以上操作していない人（放置）は、プレイ時間に数えない
+  afk-minutes: 5
+
+features:
+  # 株・株主総会・親子会社・取引所・TOB・上場・決算。false で入口をすべて閉じる（コードと表は残す）
+  stock: false
+
+stock:
+  # 法人になったときに発行する株数（全株を社長＝子会社なら親会社が持つ）
+  initial-shares: 1000
+  # 発行可能株式総数 = 発行済 × この倍率（設立時）
+  authorized-multiplier: 4
+  # 株主総会の投票期間
+  meeting-hours: 48
+  # 最低投票率（議決権のうち投票された割合）
+  meeting-min-turnout: 0.3334
+  # 特別決議に必要な賛成の割合（投票された株のうち）
+  special-resolution: 0.6667
+  # 議案を出せる株主の持ち株比率
+  proposal-threshold: 0.03
+  # 時価（非上場は1株あたりの純資産）のこの割合を下回る新株発行は特別決議が要る
+  discount-issue-line: 0.9
+  # 相対取引の申し込みの有効期限
+  offer-hours: 48
+  # 株の持ち合いの上限（相手が自分の株を持っているとき、相手の株を持てる割合）
+  cross-holding-max: 0.25
+  # 親→子→孫 の階層の上限
+  max-group-depth: 3
+
+market:
+  # 売買代金に対する手数料（売り手の受取から引く。消滅）
+  fee-rate: 0.01
+  # 1日の値動きの上限（前日終値に対する割合）
+  price-band: 0.3
+  # 上場会社の株をこの割合を超えて持つには TOB が要る
+  tob-threshold: 0.3334
+  # この割合以上を持つと官報に載る（大量保有）
+  large-holding: 0.05
+  # 上場の条件
+  listing-min-level: 3
+  listing-min-members: 5
+  # 条件を割り込んだまま、この日数で上場廃止
+  delist-grace-days: 14
+
+finance:
+  # 利率の上限（週あたりの %）
+  deposit-rate-max: 2
+  loan-rate-max: 5
+  # 元利均等の最大返済回数（キー名は互換のため維持）
+  loan-max-weeks: 52
+  # 利息のみの利率上限（1日あたり %）
+  interest-only-rate-max-per-day: 5
+  # 貸付の返済間隔（日）
+  loan-interval-days-min: 1
+  loan-interval-days-max: 30
+  # 契約書メールの保管期限（日）。契約の承認期限は stock.offer-hours
+  contract-mail-days: 30
+  # 借入依頼の同時 OPEN 上限と有効日数
+  request-max-open: 3
+  request-days: 7
+  # 返済をこの回数続けて落とすと貸し倒れ（信用記録に残る）
+  loan-default-after: 3
+  interest-interval-days: 7
+
+report:
+  # 決算（台帳から自動で作る）の間隔
+  interval-days: 7
+
+# 古い記録の掃除（台帳・官報・運営の記録・決算・株価は消さない）
+retention:
+  read-notices-days: 30
+  unread-notices-days: 90
+  vault-log-days: 180
+  payslips-days: 365
+  trades-days: 180
+  activity-days: 120
+  # 終わった申し込み・注文・受け取り済みの支払い
+  closed-days: 90
+
+# 運営への通知（Discord の webhook）。空なら送らない。値は秘匿情報なので画面やログに出さないこと
+alerts:
+  discord-webhook: ""
+  # 送る記録の種類（運営の記録 admin_log の action）。空なら既定の一式
+  actions: []
+
+# 社名とタグ
+name-regex: "^[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}ーA-Za-z0-9・&＆ ]{2,16}$"
+tag-regex: "^[A-Z0-9]{2,5}$"
+# 社名・タグに含めてはいけない語（部分一致・大文字小文字を区別しない）
+ng-words: []
